@@ -27,3 +27,4 @@ build:
         FRAMEWORK: [arduino, espidf]
   script:
     - pio ci examples/basic --lib . --board "$BOARD" --project-option "framework=$FRAMEWORK"
+    - pio ci examples/ring --lib . --board "$BOARD" --project-option "framework=$FRAMEWORK"

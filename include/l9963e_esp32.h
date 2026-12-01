@@ -23,6 +23,22 @@
  *   ESP_ERROR_CHECK(l9963e_esp32_init(&port, &hw));
  *   l9963e_init(&chain, l9963e_esp32_port(&port), &cfg);
  * @endcode
+ *
+ * Dual access ring (l9963e-lib docs/ring.md): a second port instance for the top L9963T,
+ * usually on the same bus (the L9963T drives SDO only while its NCS is low):
+ * @code
+ *   l9963e_esp32_cfg_t top = hw;                   // same host, pins, clock
+ *   top.bus_shared = true;                         // the bottom port created the bus
+ *   top.pin_cs = 9; top.pin_txen = 14; top.pin_bne = 16;
+ *   top.pin_isofreq = top.pin_txamp = top.pin_dis = top.pin_fault = L9963E_ESP32_PIN_HARDWIRED;
+ *   top.thread_safe = false; top.log_level = -1;   // lock and log of the bottom port serve both
+ *   static l9963e_esp32_t port_top;
+ *   ESP_ERROR_CHECK(l9963e_esp32_init(&port_top, &top));
+ *   cfg.chain.dual_ring = true;
+ *   l9963e_init(&chain, l9963e_esp32_port(&port), &cfg);
+ *   l9963e_ring_attach(&chain, l9963e_esp32_port(&port_top));
+ * @endcode
+ * Deinit the top port first when it shares the bus of the bottom one.
  */
 #ifndef L9963E_ESP32_H
 #define L9963E_ESP32_H

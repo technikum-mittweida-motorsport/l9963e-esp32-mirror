@@ -9,11 +9,14 @@ library and the hardware side; you write only application code.
 - ESP32-S3 and ESP32 tested by compilation; other ESP32 variants should work (C3: only SPI2)
 - every L9963T control pin (TXEN, BNE, ISOFREQ, TXAMP, DIS) and FAULT can be set to
   `HARDWIRED` when it is strapped on the board
+- dual access ring: a second L9963T at the top of the chain on the same SPI bus
+  (`Esp32Chain::ring()`), automatic failover on an open isoSPI cable
 
 Ready-made project to start from:
 [l9963e-esp32-example](https://git.hs-mittweida.de/tmm-racedeveloping/software/accumulator-management-system/l9963e-esp32-example),
 with the apps `monitor`, `bringup` (first start, PASS/FAIL per step), `console` (commands over
-serial), `hil` (the 14 HIL tests of the library on the ESP32) and the bench procedure
+serial), `hil` (the 14 HIL tests of the library on the ESP32), `ring` (dual ring with a
+guided cable test) and the bench procedure
 `docs/hardware-test-plan.md`.
 
 ## Use it in a project
@@ -22,7 +25,7 @@ serial), `hil` (the 14 HIL tests of the library on the ESP32) and the bench proc
 
 ```ini
 lib_deps =
-    https://git.hs-mittweida.de/tmm-racedeveloping/software/accumulator-management-system/l9963e-esp32.git#v0.1.1
+    https://git.hs-mittweida.de/tmm-racedeveloping/software/accumulator-management-system/l9963e-esp32.git#v0.2.0
 ```
 
 `l9963e-lib` comes in automatically (pinned version, see `library.json`). Both repositories
@@ -81,6 +84,28 @@ l9963e_init(&chain, l9963e_esp32_port(&port), &cfg);
 l9963e_chain_start_blocking(&chain);
 ```
 
+## Dual access ring
+
+A second L9963T at the ISOH port of the last device (l9963e-lib `docs/ring.md`). By default it
+shares SCK/MOSI/MISO with the first one - the L9963T drives SDO only while its NCS is low - and
+gets its own NCS and control pins:
+
+```cpp
+L9963E::Esp32RingPins top(9);            // NCS of the top L9963T
+top.txen = 14; top.bne = 16; top.isofreq = 17; top.dis = 18;
+bms.ring(top);                           // before begin(); switches Config::dualRing() on
+bms.begin();                             // both ports, addressing from the bottom, ring check
+
+l9963e_ring_status_t rs;
+bms.ringCheck(rs);                       // cyclically: rs.intact, rs.open_after, rs.lost_mask
+```
+
+`top.sck/mosi/miso` + `top.host` put it on a separate SPI bus instead. The top port takes clock,
+NCS timing and PHY from `hw()`, has no FAULT input and uses the bottom port's lock and log
+(`topConfig()` shows what it gets). In C: a second `l9963e_esp32_t` with `bus_shared = true`
+and `l9963e_ring_attach()` (see `l9963e_esp32.h`); deinit the top port first.
+`examples/ring` is a minimal example.
+
 ## Hardware settings
 
 `bms.hw()` (before `begin()`) or `l9963e_esp32_cfg_t`:
@@ -127,12 +152,14 @@ library's HIL suite. The full procedure (pin strategies, long run, fault cases, 
 
 ```
 include/l9963e_esp32.h     C API: configuration and port
-include/L9963E_ESP32.hpp   L9963E::Esp32Chain, L9963E::Esp32Pins
+include/L9963E_ESP32.hpp   L9963E::Esp32Chain, L9963E::Esp32Pins, L9963E::Esp32RingPins
 src/l9963e_esp32.c         port implementation (ESP-IDF drivers only)
 examples/basic/            minimal example (Arduino + ESP-IDF)
+examples/ring/             minimal dual-ring example
 ```
 
-Build check: `pio ci examples/basic --lib . --board esp32-s3-devkitc-1 -O framework=arduino`.
+Build check: `pio ci examples/basic --lib . --board esp32-s3-devkitc-1 -O framework=arduino`
+(same for `examples/ring`).
 
 ## License
 
