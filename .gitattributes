@@ -1,0 +1,4 @@
+# Generated files and generators compare byte-exact: keep LF everywhere.
+* text=auto eol=lf
+*.pdf binary
+*.png binary
