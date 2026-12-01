@@ -4,8 +4,8 @@
  * @file l9963e_esp32.h
  * @brief ESP32 port of the L9963E library (Arduino and ESP-IDF).
  *
- * Provides the l9963e_port_t of the library on an ESP32: SPI master with hardware chip
- * select (one CS window per call), esp_timer as microsecond counter, GPIOs for the
+ * Provides the l9963e_port_t of the library on an ESP32: SPI master with NCS as a GPIO
+ * (one NCS window per call, cs_lead_us / cs_lag_us around the clock), esp_timer as microsecond counter, GPIOs for the
  * L9963T control pins. Uses only ESP-IDF drivers, so it works with framework = arduino
  * (core 2.x / IDF 4.4 and core 3.x / IDF 5.x) and framework = espidf.
  *
@@ -56,7 +56,12 @@ typedef struct {
     int pin_sck;                /**< SCK GPIO (required) */
     int pin_mosi;               /**< MOSI GPIO -> L9963T SDI (required) */
     int pin_miso;               /**< MISO GPIO <- L9963T SDO (required) */
-    int pin_cs;                 /**< NCS GPIO, driven by the SPI hardware (required) */
+    int pin_cs;                 /**< NCS GPIO, driven by software around each transfer (required) */
+    /** NCS low -> first SCK edge and last SCK edge -> NCS high, in microseconds (default 2).
+     *  The ESP32 hardware CS gives only about half a clock here, and the L9963T then drops the
+     *  frame (bench 2026-12-01, AEK-COM-ISOSPI1); software NCS with these gaps works. */
+    uint8_t cs_lead_us;
+    uint8_t cs_lag_us;
     uint32_t clock_hz;          /**< SPI clock, default 2 MHz (isoSPI itself runs at 333 kbit/s or 2.66 Mbit/s) */
     /** true: the bus was already initialised by other code (spi_bus_initialize with DMA);
      *  only the device is added, the bus is not freed in deinit. */

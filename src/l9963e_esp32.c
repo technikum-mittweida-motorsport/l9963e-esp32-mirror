@@ -40,8 +40,18 @@ static l9963e_status_t esp32_spi_xfer(void *ctx, const uint8_t *tx, uint8_t *rx,
     t.length = len * 8u; /* bits */
     t.tx_buffer = d->tx_buf;
     t.rx_buffer = d->rx_buf;
-    /* polling: no ISR/task switch per frame, CS stays low for the whole transaction */
+    /* software NCS: the bus stays ours from NCS low to NCS high (shared bus) */
+    err = spi_device_acquire_bus(d->spi, portMAX_DELAY);
+    if (err != ESP_OK) {
+        return L9963E_ERR_PORT;
+    }
+    (void)gpio_set_level((gpio_num_t)d->cfg.pin_cs, 0u);
+    esp_rom_delay_us(d->cfg.cs_lead_us);
+    /* polling: no ISR/task switch per frame */
     err = spi_device_polling_transmit(d->spi, &t);
+    esp_rom_delay_us(d->cfg.cs_lag_us);
+    (void)gpio_set_level((gpio_num_t)d->cfg.pin_cs, 1u);
+    spi_device_release_bus(d->spi);
     if (err != ESP_OK) {
         return L9963E_ERR_PORT;
     }
@@ -147,6 +157,8 @@ void l9963e_esp32_cfg_default(l9963e_esp32_cfg_t *cfg)
     cfg->pin_miso = L9963E_ESP32_PIN_HARDWIRED;
     cfg->pin_cs = L9963E_ESP32_PIN_HARDWIRED;
     cfg->clock_hz = 2000000u;
+    cfg->cs_lead_us = 2u;
+    cfg->cs_lag_us = 2u;
     cfg->bus_shared = false;
     cfg->max_frames_per_xfer = 20u;
     cfg->pin_txen = L9963E_ESP32_PIN_HARDWIRED;
@@ -242,7 +254,8 @@ esp_err_t l9963e_esp32_init(l9963e_esp32_t *dev, const l9963e_esp32_cfg_t *cfg)
     }
 
     /* ---- control pins: start-up levels of docs/porting.md ---------------------------- */
-    err = config_output(c->pin_dis, false); /* transceiver enabled */
+    err = config_output(c->pin_cs, true);   /* NCS idle high */
+    if (err == ESP_OK) { err = config_output(c->pin_dis, false); } /* transceiver enabled */
     if (err == ESP_OK) { err = config_output(c->pin_txen, true); }     /* transmit */
     if (err == ESP_OK) { err = config_output(c->pin_isofreq, false); } /* slow */
     if (err == ESP_OK) { err = config_output(c->pin_txamp, false); }
@@ -284,8 +297,7 @@ esp_err_t l9963e_esp32_init(l9963e_esp32_t *dev, const l9963e_esp32_cfg_t *cfg)
     (void)memset(&devcfg, 0, sizeof(devcfg));
     devcfg.mode = 1;                 /* CPOL 0, CPHA 1 */
     devcfg.clock_speed_hz = (int)c->clock_hz;
-    devcfg.spics_io_num = c->pin_cs; /* hardware CS: exactly one window per transaction */
-    devcfg.cs_ena_posttrans = 1;     /* keep NCS low one bit time after the last edge */
+    devcfg.spics_io_num = -1; /* NCS by software in esp32_spi_xfer (cs_lead_us / cs_lag_us) */
     devcfg.queue_size = 1;
     err = spi_bus_add_device(c->spi_host, &devcfg, &dev->spi);
     if (err != ESP_OK) {

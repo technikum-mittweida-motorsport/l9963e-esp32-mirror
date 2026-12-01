@@ -22,7 +22,7 @@ serial), `hil` (the 14 HIL tests of the library on the ESP32) and the bench proc
 
 ```ini
 lib_deps =
-    https://git.hs-mittweida.de/tmm-racedeveloping/software/accumulator-management-system/l9963e-esp32.git#v0.1.0
+    https://git.hs-mittweida.de/tmm-racedeveloping/software/accumulator-management-system/l9963e-esp32.git#v0.1.1
 ```
 
 `l9963e-lib` comes in automatically (pinned version, see `library.json`). Both repositories
@@ -88,7 +88,8 @@ l9963e_chain_start_blocking(&chain);
 | Field | Default | Meaning |
 |---|---|---|
 | `spi_host` | `SPI3_HOST` (`SPI2_HOST` on chips with two SPIs) | SPI3 keeps Arduino's `SPI` (SPI2) free for other devices |
-| `pin_sck/mosi/miso/cs` | – (required) | MOSI → L9963T SDI, MISO ← SDO, CS → NCS. CS is driven by the SPI hardware: one NCS window per frame. |
+| `pin_sck/mosi/miso/cs` | – (required) | MOSI → L9963T SDI, MISO ← SDO, CS → NCS. NCS is a GPIO driven by the port around each transfer (one window per frame). |
+| `cs_lead_us` / `cs_lag_us` | 2 / 2 | NCS low → first SCK edge and last SCK edge → NCS high. The ESP32 hardware CS gives only about half a clock; the L9963T then drops the frame (found on the bench). |
 | `clock_hz` | 2 MHz | SPI clock, mode 1 (CPOL 0, CPHA 1) |
 | `bus_shared` | false | true: bus already initialised elsewhere (with DMA); only the device is added |
 | `pin_txen` | HARDWIRED | output, start level high |

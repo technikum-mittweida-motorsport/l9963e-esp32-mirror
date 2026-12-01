@@ -1,6 +1,6 @@
 {
   "name": "l9963e-esp32",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "ESP32 port of the TMM L9963E library: SPI, esp_timer and GPIOs for the L9963T isoSPI transceiver, plus the L9963E::Esp32Chain C++ class. Works with Arduino and ESP-IDF.",
   "keywords": ["l9963e", "l9963t", "bms", "isospi", "esp32", "formula student"],
   "license": "GPL-3.0-or-later",
@@ -18,7 +18,7 @@
   "dependencies": [
     {
       "name": "l9963e-lib",
-      "version": "https://git.hs-mittweida.de/tmm-racedeveloping/software/accumulator-management-system/l9963e-lib.git#v0.9.0"
+      "version": "https://git.hs-mittweida.de/tmm-racedeveloping/software/accumulator-management-system/l9963e-lib.git#v0.9.1"
     }
   ],
   "build": {
