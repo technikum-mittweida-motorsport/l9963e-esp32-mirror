@@ -160,6 +160,10 @@ examples/ring/             minimal dual-ring example
 Build check: `pio ci examples/basic --lib . --board esp32-s3-devkitc-1 -O framework=arduino`
 (same for `examples/ring`).
 
+## Contributing
+
+Issues and merge requests are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md).
+
 ## License
 
 GPL-3.0-or-later like the library, see [LICENSE](LICENSE) and [LICENSE-TMM.md](LICENSE-TMM.md).
