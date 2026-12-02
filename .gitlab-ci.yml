@@ -1,6 +1,4 @@
 # Compile check of the example for Arduino and ESP-IDF (no hardware).
-# l9963e-lib is private: the job token clones it (l9963e-lib allows this project in
-# Settings > CI/CD > Job token permissions).
 
 image: python:3.12-slim
 
@@ -15,7 +13,6 @@ cache:
 .pio: &pio
   before_script:
     - apt-get update -qq && apt-get install -y -qq --no-install-recommends git > /dev/null
-    - git config --global url."https://gitlab-ci-token:${CI_JOB_TOKEN}@git.hs-mittweida.de/".insteadOf "https://git.hs-mittweida.de/"
     - pip install -q platformio
 
 build:

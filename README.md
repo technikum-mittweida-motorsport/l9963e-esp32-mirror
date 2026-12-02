@@ -1,6 +1,6 @@
 # l9963e-esp32
 
-ESP32 port of the TMM [L9963E library](https://git.hs-mittweida.de/tmm-racedeveloping/software/accumulator-management-system/l9963e-lib)
+ESP32 port of the TMM [L9963E library](https://gitlab.com/tm-motorsport/l9963e-lib)
 as a PlatformIO library: SPI, microsecond timer and GPIOs for the **L9963T** isoSPI
 transceiver, plus the C++ class `L9963E::Esp32Chain`. One `lib_deps` line brings in the
 library and the hardware side; you write only application code.
@@ -13,7 +13,7 @@ library and the hardware side; you write only application code.
   (`Esp32Chain::ring()`), automatic failover on an open isoSPI cable
 
 Ready-made project to start from:
-[l9963e-esp32-example](https://git.hs-mittweida.de/tmm-racedeveloping/software/accumulator-management-system/l9963e-esp32-example),
+[l9963e-esp32-example](https://gitlab.com/tm-motorsport/l9963e-esp32-example),
 with the apps `monitor`, `bringup` (first start, PASS/FAIL per step), `console` (commands over
 serial), `hil` (the 14 HIL tests of the library on the ESP32), `ring` (dual ring with a
 guided cable test) and the bench procedure
@@ -25,12 +25,11 @@ guided cable test) and the bench procedure
 
 ```ini
 lib_deps =
-    https://git.hs-mittweida.de/tmm-racedeveloping/software/accumulator-management-system/l9963e-esp32.git#v0.2.0
+    https://gitlab.com/tm-motorsport/l9963e-esp32.git#v0.2.1
 ```
 
-`l9963e-lib` comes in automatically (pinned version, see `library.json`). Both repositories
-are private on the HS Mittweida GitLab: `git clone` of them must work on your machine
-(Git Credential Manager or `glab auth login`), PlatformIO uses the same git.
+`l9963e-lib` comes in automatically (pinned version, see `library.json`). PlatformIO clones
+both public repositories with your git (it has to be on the `PATH`).
 
 Code (Arduino):
 
